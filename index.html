@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Guyana Gold Investment Dashboard</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Config for Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: {
+                            50: '#FFFDE7',
+                            100: '#FFF9C4',
+                            400: '#FBC02D',
+                            500: '#F57F17',
+                            600: '#E65100', // Darker/bolder gold for text
+                            700: '#BF360C', 
+                        },
+                        slate: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617', // Very dark for high contrast
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc; /* Slate 50 */
+            color: #0f172a; /* Slate 900 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px; /* Larger for mobile touch */
+            height: 24px;
+            background: #FBC02D;
+            cursor: pointer;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .slider-thumb::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            background: #FBC02D;
+            cursor: pointer;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        /* Custom scrollbar for tooltips/modals */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8; /* Darker thumb */
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+    const { useState, useEffect, useMemo } = React;
+
+    // --- Inline Icon Components ---
+    
+    const IconBase = ({ size = 24, className = "", children }) => (
+        <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            width={size} 
+            height={size} 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="2.5" 
+            strokeLinecap="round" 
+            strokeLinejoin="round" 
+            className={className}
+        >
+            {children}
+        </svg>
+    );
+
+    const ChevronDown = (props) => (
+        <IconBase {...props}>
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </IconBase>
+    );
+
+    const ChevronUp = (props) => (
+        <IconBase {...props}>
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </IconBase>
+    );
+
+    const Info = (props) => (
+        <IconBase {...props}>
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </IconBase>
+    );
+
+    const TrendingUp = (props) => (
+        <IconBase {...props}>
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
+        </IconBase>
+    );
+
+    const TrendingDown = (props) => (
+        <IconBase {...props}>
+            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+            <polyline points="17 18 23 18 23 12"></polyline>
+        </IconBase>
+    );
+
+    const Activity = (props) => (
+        <IconBase {...props}>
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </IconBase>
+    );
+
+    const Pickaxe = (props) => (
+        <IconBase {...props}>
+            <path d="M14.5 5.5l4 4" />
+            <path d="M3 21l9-9" />
+            <path d="M13 13L21 5l-2-2L11 11" />
+        </IconBase>
+    );
+
+    const Settings = (props) => (
+        <IconBase {...props}>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </IconBase>
+    );
+
+    const BarChart3 = (props) => (
+        <IconBase {...props}>
+            <line x1="12" y1="20" x2="12" y2="10"></line>
+            <line x1="18" y1="20" x2="18" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="16"></line>
+        </IconBase>
+    );
+
+    const X = (props) => (
+        <IconBase {...props}>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+        </IconBase>
+    );
+
+    const FileText = (props) => (
+        <IconBase {...props}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+        </IconBase>
+    );
+
+    const HelpCircle = (props) => (
+        <IconBase {...props}>
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </IconBase>
+    );
+
+    const RefreshCw = (props) => (
+        <IconBase {...props}>
+            <path d="M23 4v6h-6"></path>
+            <path d="M1 20v-6h6"></path>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </IconBase>
+    );
+
+    // --- Constants ---
+    
+    const SCENARIOS = {
+        small: {
+            id: 'small',
+            name: 'Small-Scale',
+            capex: 50000,
+            desc: 'Artisanal/Surface. Low Capex, inefficient recovery.',
+            baseline: { grade: 3.5, recovery: 50, opex: 800, delay: 6, production_oz: 4000 }, 
+            ideal: { grade: 6.0, recovery: 60, opex: 600, delay: 3, production_oz: 8000 },
+            throughput_tpa: 71094, 
+            mine_life: 3,
+        },
+        medium: {
+            id: 'medium',
+            name: 'Medium-Scale',
+            capex: 25000000,
+            desc: 'Industrial. Scalable infra, Hammer Mills.',
+            baseline: { grade: 2.5, recovery: 85, opex: 650, delay: 12, production_oz: 25000 }, 
+            ideal: { grade: 4.0, recovery: 92, opex: 450, delay: 9, production_oz: 50000 },     
+            throughput_tpa: 365924,
+            mine_life: 7,
+        },
+        large: {
+            id: 'large',
+            name: 'Large-Scale',
+            capex: 150000000,
+            desc: 'Major Project. CIL Plant, bulk tonnage.',
+            baseline: { grade: 1.5, recovery: 92, opex: 550, delay: 24, production_oz: 150000 }, 
+            ideal: { grade: 2.2, recovery: 96, opex: 400, delay: 18, production_oz: 300000 },    
+            throughput_tpa: 3380816,
+            mine_life: 12,
+        }
+    };
+
+    const MODIFIER_DESCRIPTIONS = {
+        taxHoliday: {
+            title: "Tax Holiday (3-Year)",
+            desc: "Applies a 0% Corporate Tax rate for the first 3 years of production. This is a standard incentive for new foreign direct investment (FDI) in Guyana's extractive sectors to encourage capitalization.",
+            impact: "Accelerates payback period significantly by maximizing early free cash flow."
+        },
+        tailings: {
+            title: "Reprocess Tailings",
+            desc: "The source reports identify current artisanal recovery at ~50%, meaning half the gold is lost to waste (tailings). This modifier simulates installing centrifugal concentrators to process this high-grade waste.",
+            impact: "Increases effective recovery by +10-15% with minimal additional mining cost."
+        },
+        esgRisk: {
+            title: "ESG & Community Risk",
+            desc: "Simulates delays associated with securing the 'Social License to Operate' from indigenous communities (e.g., Isseneru) and increased environmental compliance costs.",
+            impact: "Adds 12 months to the project timeline and increases Capex by 10% for community development funds."
+        },
+        fxVol: {
+            title: "FX Volatility",
+            desc: "Stresses the financial model against currency fluctuations. While gold is sold in USD, local costs (labor, logistics) can vary.",
+            impact: "Applies a +/- 15% sensitivity factor to both Capex and Opex."
+        }
+    };
+
+    // Detailed Scenario Analysis Content
+    const SCENARIO_DETAILS = {
+        small: {
+            title: "Deep Dive: Small-Scale ($50K Capex)",
+            subtitle: "High Risk / Low Reward",
+            overview: "This scenario represents the 'Status Quo' artisanal approach. It relies on low-cost excavation and rudimentary gravity processing (sluice boxes). While the entry barrier is low, the inefficiency is fatal to long-term value creation.",
+            operational: [
+                "Mining Method: Selective open pit chasing visible quartz veins.",
+                "Processing: Jaw Crusher + Sluice Box.",
+                "Recovery Limit: Capped at ~50%. Fine gold and sulfide-locked gold are lost to tailings."
+            ],
+            financial: [
+                "Capex: Minimal ($50k) - mostly existing equipment refurbishment.",
+                "Opex: High unit costs due to lack of scale.",
+                "Payback: Immediate in high-grade zones, but stops instantly if grade drops."
+            ],
+            risks: [
+                "Depletion Risk: Surface oxides deplete within 18-36 months.",
+                "Gold Loss: discarding 50% of revenue into the waste pile.",
+                "Environmental: High scrutiny on mercury usage in artisanal setups."
+            ],
+            verdict: "Only viable as a cash-flow stopgap. Not investable for institutional capital."
+        },
+        medium: {
+            title: "Deep Dive: Medium-Scale ($25M Capex)",
+            subtitle: "Optimal Strategic Balance",
+            overview: "This is the 'Sweet Spot' identified in the analysis. It bridges the gap between artisanal inefficiency and industrial capital risk. It leverages technology to unlock the 40-50% of gold that artisanal miners lose.",
+            operational: [
+                "Mining Method: Semi-mechanized open pit with proper benching.",
+                "Processing: Hammer Mills (liberation) + Centrifugal Concentrators (Knelson/Falcon).",
+                "Recovery: Targets 85-90% recovery without complex chemical plants."
+            ],
+            financial: [
+                "Capex: Moderate ($25M) - manageable for private equity or syndicates.",
+                "Efficiency Arbitrage: Doubling revenue per ton vs. small scale by fixing recovery.",
+                "Scalability: Cash flow can self-fund exploration drilling."
+            ],
+            risks: [
+                "Execution Risk: Requires skilled technicians to maintain mills.",
+                "Logistics: Reliance on river transport for fuel/parts."
+            ],
+            verdict: "HIGHLY RECOMMENDED. The best risk-adjusted return profile."
+        },
+        large: {
+            title: "Deep Dive: Large-Scale ($150M Capex)",
+            subtitle: "High Capital Risk / Volume Play",
+            overview: "A full industrial mining complex comparable to major regional mines (e.g., Aurora). This model relies on massive volume to offset fixed costs but requires enormous upfront sunk capital.",
+            operational: [
+                "Mining Method: Large-scale fleet, deep open pit, potential underground.",
+                "Processing: Crushing, Grinding, Carbon-in-Leach (CIL) / Cyanidation.",
+                "Recovery: Maximized (>92%) including refractory ore."
+            ],
+            financial: [
+                "Capex: Massive ($150M+) - requires institutional/public funding.",
+                "Time Value: Long payback period (4-5 years) makes NPV highly sensitive to delays.",
+                "Sunk Cost: Plant must be built before full revenue starts."
+            ],
+            risks: [
+                "Resource Risk: Building a mill without a 1M oz reserve is fatal.",
+                "Permitting: Requires full Environmental Impact Assessment (EIA) - multi-year delay.",
+                "Social License: Higher visibility attracts more scrutiny."
+            ],
+            verdict: "NO-GO until a NI 43-101 compliant resource >1Moz is defined."
+        }
+    };
+
+    const ASSUMPTION_DESCRIPTIONS = {
+        price: {
+            title: "Gold Price (USD/oz)",
+            desc: "The market selling price per troy ounce of refined gold. All project financials are calculated in US Dollars (USD). The default is set to the current spot price (~$4,100). However, for conservative stress-testing, investors often use a lower long-term average (e.g., the 10-year average is ~$1,880/oz).",
+            baseline: "Baseline P50 uses a conservative long-term average to ensure the project is viable even in a market downturn. Testing ranges from $1,000 (Crash) to $5,500 (Hyper-Bull Market) helps gauge resilience."
+        },
+        grade: {
+            title: "Average Grade (g/t)",
+            desc: "Gold concentration in ore. High-grade veins exist but bulk mining dilutes.",
+            baseline: "2.5-3.5 g/t reflects realistic mix of veins and halo material."
+        },
+        recovery: {
+            title: "Recovery Rate (%)",
+            desc: "Percentage of gold extracted. Inefficient processing leaves gold in waste.",
+            baseline: "50% for artisanal (sluice) vs >90% for industrial (CIL)."
+        },
+        opex: {
+            title: "Operating Cost ($/oz)",
+            desc: "All-in Sustaining Cost (AISC).",
+            baseline: "$550-$800/oz based on regional averages and scale."
+        },
+        delay: {
+            title: "Timeline Delay (Months)",
+            desc: "Time to first gold pour.",
+            baseline: "Delays kill NPV via discount rate. 6-24 months is standard."
+        },
+        targetOz: {
+            title: "Production Target (Oz/Year)",
+            desc: "Planned annual output capacity.",
+            baseline: "Varies by scale: 4k (Small), 25k (Medium), 150k (Large)."
+        }
+    };
+
+    // --- Components ---
+
+    const Tooltip = ({ text }) => (
+        <div className="group relative inline-block ml-2 align-middle">
+            <Info size={16} className="text-slate-500 hover:text-gold-600 cursor-pointer transition-colors duration-200" />
+            <div className="invisible group-hover:visible absolute z-50 w-60 p-3 mt-2 -left-24 md:left-auto md:right-0 text-xs font-medium text-slate-800 bg-white rounded-lg shadow-xl border border-slate-200 leading-snug z-[100]">
+                {text}
+            </div>
+        </div>
+    );
+
+    const KPICard = ({ label, unit, p50, adjusted, p90, inverse = false, onExplain }) => {
+        const delta = ((adjusted - p50) / p50) * 100;
+        const isBetter = inverse ? delta < 0 : delta > 0;
+        const isNeutral = Math.abs(delta) < 1;
+        
+        let colorClass = "text-slate-900";
+        if (!isNeutral) {
+            colorClass = isBetter ? "text-emerald-700" : "text-rose-700";
+        }
+        
+        const format = (val) => {
+            if (unit === '$') {
+                if (Math.abs(val) >= 1000000) return `$${(val / 1000000).toFixed(1)}M`;
+                if (Math.abs(val) >= 1000) return `$${(val / 1000).toFixed(1)}K`;
+                return `$${val.toFixed(0)}`;
+            }
+            if (unit === '%') return `${val.toFixed(1)}%`;
+            if (unit === 'yr') return `${val.toFixed(1)} yr`;
+            return val.toLocaleString();
+        };
+
+        return (
+            <div className="bg-white border border-slate-300 rounded-lg p-4 md:p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow relative group">
+                <div className="flex justify-between items-start mb-3">
+                    <div className="text-xs md:text-sm text-slate-600 uppercase tracking-wider font-bold">{label}</div>
+                    <button 
+                        onClick={onExplain}
+                        className="text-slate-300 hover:text-gold-500 transition-colors p-1"
+                        title="Analyze"
+                    >
+                        <HelpCircle size={18} />
+                    </button>
+                </div>
+                
+                <div className="grid grid-cols-3 gap-1 md:gap-2 text-center divide-x divide-slate-200">
+                    <div className="flex flex-col">
+                        <span className="text-[10px] text-slate-500 mb-1">P50 Base</span>
+                        <span className="text-xs md:text-base font-bold text-slate-700">{format(p50)}</span>
+                    </div>
+                    
+                    <div className="flex flex-col relative bg-slate-100 rounded px-1 -mx-1">
+                        <span className="text-[10px] text-gold-700 mb-1 font-bold">Adjusted</span>
+                        <span className={`text-sm md:text-xl font-extrabold ${colorClass}`}>
+                            {format(adjusted)}
+                        </span>
+                        {!isNeutral && (
+                            <div className={`hidden md:block absolute top-1 right-1 ${colorClass}`}>
+                                {isBetter ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                            </div>
+                        )}
+                    </div>
+                    
+                    <div className="flex flex-col">
+                        <span className="text-[10px] text-emerald-700 mb-1">P90 Ideal</span>
+                        <span className="text-xs md:text-base font-bold text-slate-700">{format(p90)}</span>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const InputSlider = ({ label, value, min, max, step, onChange, unit, onInfo }) => (
+        <div className="mb-6">
+            <div className="flex justify-between items-center mb-2">
+                <div className="flex items-center gap-2">
+                    <label className="text-xs md:text-sm font-bold text-slate-800 flex items-center">
+                        {label}
+                    </label>
+                    <button 
+                        onClick={onInfo}
+                        className="text-slate-400 hover:text-gold-600 transition-colors focus:outline-none p-1"
+                        aria-label="Info"
+                    >
+                        <HelpCircle size={16} />
+                    </button>
+                </div>
+                <span className="text-xs md:text-sm font-bold font-mono text-gold-700 bg-gold-50 px-2 py-1 rounded border border-gold-200">
+                    {unit === '$' ? '$' : ''}{value.toLocaleString()}{unit === '%' ? '%' : ''}
+                </span>
+            </div>
+            <input 
+                type="range" 
+                min={min} 
+                max={max} 
+                step={step} 
+                value={value} 
+                onChange={(e) => onChange(parseFloat(e.target.value))}
+                className="w-full h-4 md:h-3 bg-slate-300 rounded-lg appearance-none cursor-pointer slider-thumb focus:outline-none focus:ring-2 focus:ring-gold-400"
+            />
+            <div className="flex justify-between text-[10px] md:text-xs font-medium text-slate-500 mt-1">
+                <span>{min}</span>
+                <span>{max}</span>
+            </div>
+        </div>
+    );
+
+    const Toggle = ({ label, active, onToggle, onInfo, shortTooltip }) => (
+        <div 
+            className={`relative border rounded-lg p-3 flex justify-between items-center transition-all shadow-sm ${active ? 'bg-gold-50 border-gold-400 ring-1 ring-gold-400' : 'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50'}`}
+        >
+            <div 
+                className="flex-grow cursor-pointer flex flex-col pr-2"
+                onClick={onToggle}
+            >
+                <span className={`text-xs md:text-sm font-bold ${active ? 'text-gold-800' : 'text-slate-800'}`}>{label}</span>
+                <span className={`hidden md:inline text-[10px] font-medium mt-1 leading-tight ${active ? 'text-gold-700' : 'text-slate-500'}`}>{shortTooltip}</span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+                <button 
+                    onClick={(e) => { e.stopPropagation(); onInfo(); }}
+                    className="text-slate-400 hover:text-blue-600 p-2 rounded-full hover:bg-slate-100 transition-colors"
+                    aria-label="More Info"
+                >
+                    <Info size={18} />
+                </button>
+                <div 
+                    onClick={onToggle}
+                    className={`cursor-pointer w-10 h-6 md:w-10 md:h-5 flex-shrink-0 rounded-full relative transition-colors ${active ? 'bg-gold-500' : 'bg-slate-300'}`}
+                >
+                    <div className={`absolute top-1 w-4 h-4 md:w-3 md:h-3 rounded-full bg-white shadow-md transition-transform duration-200 ${active ? 'left-5 md:left-6' : 'left-1'}`}></div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const Modal = ({ isOpen, onClose, title, children }) => {
+        if (!isOpen) return null;
+        return (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                <div className="bg-white border border-slate-300 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl relative animate-in zoom-in-95 duration-200 flex flex-col">
+                    <div className="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-200 p-4 flex justify-between items-center z-10 shrink-0">
+                        <h2 className="text-lg md:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                            <FileText size={20} className="text-gold-600" /> {title}
+                        </h2>
+                        <button onClick={onClose} className="text-slate-500 hover:text-slate-800 p-2 rounded-full hover:bg-slate-100 transition-colors">
+                            <X size={24} />
+                        </button>
+                    </div>
+                    <div className="p-4 md:p-6 text-slate-700 text-sm md:text-base leading-relaxed space-y-4 overflow-y-auto">
+                        {children}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Main Application ---
+
+    const App = () => {
+        const [scenario, setScenario] = useState('medium');
+        const [showExecutiveSummary, setShowExecutiveSummary] = useState(false); 
+        const [showSummary, setShowSummary] = useState(false);
+        const [activeModifierInfo, setActiveModifierInfo] = useState(null); 
+        const [activeAssumptionInfo, setActiveAssumptionInfo] = useState(null);
+        const [showNPVDetail, setShowNPVDetail] = useState(false);
+        const [activeKpiAnalysis, setActiveKpiAnalysis] = useState(null);
+        const [expandedScenario, setExpandedScenario] = useState(null);
+        
+        const [inputs, setInputs] = useState({
+            price: 4100,
+            grade: SCENARIOS['medium'].baseline.grade,
+            recovery: SCENARIOS['medium'].baseline.recovery,
+            opex: SCENARIOS['medium'].baseline.opex,
+            delay: SCENARIOS['medium'].baseline.delay,
+            targetOz: SCENARIOS['medium'].baseline.production_oz,
+        });
+
+        const [modifiers, setModifiers] = useState({
+            taxHoliday: false,
+            tailings: false,
+            esgRisk: false,
+            fxVol: false,
+        });
+
+        const handleScenarioChange = (id) => {
+            setScenario(id);
+            const base = SCENARIOS[id].baseline;
+            setInputs(prev => ({
+                ...prev,
+                grade: base.grade,
+                recovery: base.recovery,
+                opex: base.opex,
+                delay: base.delay,
+                targetOz: base.production_oz,
+            }));
+        };
+
+        const resetInputs = () => {
+            const base = SCENARIOS[scenario].baseline;
+            setInputs({
+                price: 4100,
+                grade: base.grade,
+                recovery: base.recovery,
+                opex: base.opex,
+                delay: base.delay,
+                targetOz: base.production_oz,
+            });
+            setModifiers({
+                taxHoliday: false,
+                tailings: false,
+                esgRisk: false,
+                fxVol: false,
+            });
+        };
+
+        const results = useMemo(() => {
+            const scn = SCENARIOS[scenario];
+            
+            const computeMetrics = (p_grade, p_rec, p_opex, p_delay, p_targetOz, isAdjusted = false) => {
+                let effectiveGrade = p_grade;
+                let effectiveRec = p_rec;
+                let effectiveOpex = p_opex;
+                let effectiveDelay = p_delay;
+                let effectiveCapex = scn.capex;
+                let taxRate = 0.30; 
+
+                if (isAdjusted) {
+                    if (modifiers.tailings) effectiveRec = Math.min(98, effectiveRec + 12);
+                    if (modifiers.esgRisk) {
+                        effectiveDelay += 12;
+                        effectiveCapex *= 1.1;
+                    }
+                    if (modifiers.fxVol) {
+                        effectiveCapex *= 1.15;
+                        effectiveOpex *= 1.15;
+                    }
+                    if (modifiers.taxHoliday) {
+                        taxRate = 0.0;
+                    }
+                }
+
+                let annualOz = 0;
+                
+                if (!isAdjusted) {
+                     annualOz = (scn.throughput_tpa * effectiveGrade / 31.1035) * (effectiveRec / 100);
+                } else {
+                     const baselineGrade = scn.baseline.grade;
+                     const baselineRec = scn.baseline.recovery;
+                     const impliedTpa = p_targetOz / ((baselineGrade / 31.1035) * (baselineRec / 100));
+                     annualOz = (impliedTpa * effectiveGrade / 31.1035) * (effectiveRec / 100);
+                }
+                
+                const annualRevenue = annualOz * inputs.price;
+                const annualOpex = annualOz * effectiveOpex; 
+                const grossProfit = annualRevenue - annualOpex;
+                
+                let avgAnnualTax = grossProfit * taxRate;
+                if (isAdjusted && modifiers.taxHoliday && scn.mine_life > 3) {
+                     const taxableYears = scn.mine_life - 3;
+                     const avgRate = (0 * 3 + 0.30 * taxableYears) / scn.mine_life;
+                     avgAnnualTax = grossProfit * avgRate;
+                } else if (isAdjusted && modifiers.taxHoliday) {
+                    avgAnnualTax = 0;
+                }
+
+                const netCashFlow = grossProfit - avgAnnualTax;
+                const r = 0.10;
+                let npv = -effectiveCapex;
+                const startYear = effectiveDelay / 12;
+                
+                for (let t = 1; t <= scn.mine_life; t++) {
+                    const time = startYear + t;
+                    npv += netCashFlow / Math.pow(1 + r, time);
+                }
+
+                const payback = netCashFlow > 0 ? (effectiveCapex / netCashFlow) + startYear : 99;
+                let irr = 0;
+                if (effectiveCapex > 0 && netCashFlow > 0) {
+                     irr = ((netCashFlow * scn.mine_life - effectiveCapex) / effectiveCapex) / scn.mine_life * 100;
+                     irr = irr * (1 - (effectiveDelay/60));
+                }
+
+                return {
+                    revenue: annualRevenue * scn.mine_life,
+                    npv: npv,
+                    irr: irr,
+                    payback: payback,
+                    capEff: effectiveOpex,
+                    effectiveCapex,
+                    annualRevenue,
+                    netCashFlow,
+                    effectiveDelay,
+                    taxRateUsed: taxRate
+                };
+            };
+
+            const base = computeMetrics(scn.baseline.grade, scn.baseline.recovery, scn.baseline.opex, scn.baseline.delay, scn.baseline.production_oz, false);
+            const ideal = computeMetrics(scn.ideal.grade, scn.ideal.recovery, scn.ideal.opex, scn.ideal.delay, scn.ideal.production_oz, false);
+            const adj = computeMetrics(inputs.grade, inputs.recovery, inputs.opex, inputs.delay, inputs.targetOz, true);
+
+            return { base, ideal, adj };
+
+        }, [scenario, inputs, modifiers]);
+
+        const getKPIAnalysis = (type) => {
+            const scn = SCENARIOS[scenario];
+            const vals = results.adj;
+            
+            const formatMoney = (v) => `$${(v/1000000).toFixed(1)}M`;
+
+            switch(type) {
+                case 'revenue':
+                    return {
+                        title: "Life-of-Mine (LOM) Revenue",
+                        definition: `The total gross revenue generated over the entire operational life of the project. This figure is directly calculated as: (Annual Production in Oz) × (Selected Gold Price of $${inputs.price}/oz) × (Mine Life of ${scn.mine_life} Years).`,
+                        stats: [
+                            { label: "Operational Life", value: `${scn.mine_life} Years` },
+                            { label: "Avg Annual Revenue", value: formatMoney(vals.annualRevenue) },
+                            { label: "Total LOM Revenue", value: formatMoney(vals.revenue) }
+                        ],
+                        analysis: scenario === 'small' 
+                            ? `At a gold price of $${inputs.price}/oz, small-scale operations target surface oxides. However, with a short 3-year life, the total revenue potential is capped. The viability here is entirely dependent on maintaining high grades to offset the low volume.`
+                            : scenario === 'medium'
+                            ? `This scenario assumes a 7-year mine life. By applying the selected gold price of $${inputs.price}/oz to a steady 150k tpa throughput, the project generates sustainable cash flow that can fund future exploration, making it less sensitive to short-term price dips than the small-scale model.`
+                            : `Large-scale mining is a volume play. While the total revenue figure is massive at $${inputs.price}/oz, it requires consistent hard-rock production over 12+ years. A drop in gold price below $1,600/oz would severely impact the feasibility of this high-capex option.`
+                    };
+                case 'irr':
+                    return {
+                        title: "Internal Rate of Return (IRR)",
+                        definition: "The annualized effective compounded return rate. If IRR is higher than your discount rate (10%), the project generates value.",
+                        stats: [
+                            { label: "Project IRR", value: `${vals.irr.toFixed(1)}%` },
+                            { label: "Hurdle Rate", value: "10.0%" },
+                            { label: "Spread", value: `${(vals.irr - 10).toFixed(1)}%` }
+                        ],
+                        analysis: scenario === 'small'
+                            ? "Small projects often show deceptively high IRRs because the denominator (Capex) is tiny ($50k). However, this metric ignores the high risk of total failure if you hit barren ground. Do not rely solely on IRR here."
+                            : scenario === 'medium'
+                            ? "Medium-scale offers the most balanced IRR. It benefits from 'Efficiency Arbitrage'—using technology to recover 90% of gold where artisans only get 50%—boosting returns without a massive increase in capital risk."
+                            : "Large projects naturally have lower IRRs (15-30%) due to the massive upfront capital sink ($150M). The value proposition here is long-term stability and massive absolute cash flow, not percentage yield."
+                    };
+                case 'payback':
+                    return {
+                        title: "Payback Period",
+                        definition: "The time required to recover your initial Capital Expenditure (Capex) from net cash flows.",
+                        stats: [
+                            { label: "Initial Capex", value: formatMoney(vals.effectiveCapex) },
+                            { label: "Annual Net Cash", value: formatMoney(vals.netCashFlow) },
+                            { label: "Payback Time", value: `${vals.payback.toFixed(1)} Years` }
+                        ],
+                        analysis: scenario === 'large'
+                            ? "Large projects have a dangerous 'Risk Window' of 4-5 years before capital is returned. During this time, the project is highly vulnerable to gold price crashes or political shifts."
+                            : "A payback period under 2 years is considered excellent in this jurisdiction. It minimizes your exposure to long-term market volatility and allows for rapid redeployment of capital."
+                    };
+                case 'capEff':
+                    return {
+                        title: "Capital Efficiency (Opex/oz)",
+                        definition: "The cash cost to produce one ounce of gold. This measures operational discipline and ore quality.",
+                        stats: [
+                            { label: "Cost Per Oz", value: `$${vals.capEff.toFixed(0)}` },
+                            { label: "Gold Price", value: `$${inputs.price}` },
+                            { label: "Gross Margin", value: `$${(inputs.price - vals.capEff).toFixed(0)}/oz` }
+                        ],
+                        analysis: vals.capEff > 1000 
+                            ? "Warning: Your operating costs are exceeding $1,000/oz. Margins are compressing. This often indicates either low grade (processing too much waste) or inefficient recovery methods."
+                            : "Costs are well controlled. The operation has a healthy buffer against gold price drops, ensuring viability even in a bear market."
+                    };
+                default: return {};
+            }
+        };
+
+        const formatCapex = (val) => {
+            if (val >= 1000000) return `$${(val / 1000000).toFixed(1)}M`;
+            if (val >= 1000) return `$${(val / 1000).toFixed(0)}K`;
+            return `$${val}`;
+        };
+
+        return (
+            <div className="min-h-screen bg-slate-50 text-slate-900 pb-12 font-sans selection:bg-gold-200 selection:text-gold-900 flex flex-col">
+                
+                <nav className="border-b border-slate-300 bg-white sticky top-0 z-30 shadow-sm">
+                    <div className="max-w-full mx-auto px-4 py-3 md:py-4 flex justify-between items-center">
+                        <div className="flex items-center gap-2 md:gap-3 text-slate-900">
+                            <div className="bg-gold-500 p-1.5 md:p-2 rounded-lg text-white shadow-sm">
+                                <Pickaxe className="w-5 h-5 md:w-6 md:h-6" />
+                            </div>
+                            <h1 className="text-lg md:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                                Guyana <span className="text-gold-600 block md:inline">Gold Investment Dashboard</span>
+                            </h1>
+                        </div>
+                        <button onClick={() => setShowExecutiveSummary(true)} className="text-xs md:text-sm font-bold bg-white hover:bg-slate-100 px-3 py-2 md:px-4 rounded-full border-2 border-slate-300 transition-colors text-slate-700 shadow-sm flex items-center gap-2">
+                            <FileText size={16} className="hidden md:inline" /> Summary
+                        </button>
+                    </div>
+                </nav>
+
+                <main className="max-w-full mx-auto px-4 py-6 md:py-8 flex-grow">
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-6">
+
+                        {/* COL 1: SCENARIOS & MODIFIERS (Left Sidebar) */}
+                        <div className="lg:col-span-3 space-y-6 order-2 lg:order-1">
+                            
+                            {/* Scenario Toggles */}
+                            <div className="bg-white p-2 rounded-xl border border-slate-300 shadow-md">
+                                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 hidden lg:block">Select Scale</div>
+                                <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
+                                    {Object.values(SCENARIOS).map((s) => (
+                                        <button
+                                            key={s.id}
+                                            onClick={() => handleScenarioChange(s.id)}
+                                            className={`py-3 px-3 rounded-lg text-sm font-bold transition-all duration-200 flex flex-col items-center lg:items-start justify-center gap-1 text-center lg:text-left
+                                                ${scenario === s.id 
+                                                    ? 'bg-slate-800 text-white shadow-lg ring-2 ring-slate-800 ring-offset-1' 
+                                                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                                        >
+                                            <span className="text-xs md:text-sm">{s.name}</span>
+                                            <span className={`text-[10px] font-semibold uppercase tracking-wide ${scenario === s.id ? 'text-slate-300' : 'text-slate-500'}`}>
+                                                Capex: {formatCapex(s.capex)}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Modifiers Panel */}
+                            <div className="bg-white rounded-xl border border-slate-300 p-5 shadow-md">
+                                <div className="flex items-center gap-2 mb-4 text-slate-800 border-b-2 border-slate-100 pb-2">
+                                    <Activity size={18} className="text-emerald-600" />
+                                    <h2 className="font-extrabold text-sm uppercase tracking-wide">Modifiers</h2>
+                                </div>
+                                <div className="flex flex-col gap-3">
+                                    <Toggle label="Tax Holiday (3yr)" active={modifiers.taxHoliday} onToggle={() => setModifiers({...modifiers, taxHoliday: !modifiers.taxHoliday})} onInfo={() => setActiveModifierInfo('taxHoliday')} shortTooltip="0% Tax for 3yrs" />
+                                    <Toggle label="Reprocess Tailings" active={modifiers.tailings} onToggle={() => setModifiers({...modifiers, tailings: !modifiers.tailings})} onInfo={() => setActiveModifierInfo('tailings')} shortTooltip="+12% Recovery" />
+                                    <Toggle label="ESG Risk" active={modifiers.esgRisk} onToggle={() => setModifiers({...modifiers, esgRisk: !modifiers.esgRisk})} onInfo={() => setActiveModifierInfo('esgRisk')} shortTooltip="Delay & Cost" />
+                                    <Toggle label="FX Volatility" active={modifiers.fxVol} onToggle={() => setModifiers({...modifiers, fxVol: !modifiers.fxVol})} onInfo={() => setActiveModifierInfo('fxVol')} shortTooltip="+/- 15% Costs" />
+                                </div>
+                            </div>
+
+                             {/* Context Bar (Moved here for Desktop) */}
+                             <div className="hidden lg:block bg-white rounded-xl p-4 border-2 border-slate-200 shadow-md">
+                                <div className="flex items-start gap-3">
+                                    <div className="p-2 bg-blue-50 rounded-lg text-blue-600 mt-1 border border-blue-100">
+                                        <BarChart3 size={20} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-extrabold text-slate-900 text-sm mb-1">Simulation Status</h3>
+                                        <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                                            <span className="text-slate-900 font-bold bg-slate-100 px-1 rounded">Baseline (P50)</span> is static median. 
+                                            <span className="text-gold-700 font-bold bg-gold-50 px-1 rounded mx-1">Adjusted</span> is live.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* COL 2: KEY ASSUMPTIONS (Center) */}
+                        <div className="lg:col-span-5 space-y-6 order-1 lg:order-2">
+                            <div className="bg-white rounded-xl border border-slate-300 p-5 shadow-md relative h-full">
+                                <button 
+                                    onClick={resetInputs}
+                                    className="absolute top-4 right-4 text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-slate-800 flex items-center gap-1.5 transition-colors px-2 py-1 rounded-full border border-slate-200 shadow-sm z-10"
+                                >
+                                    <RefreshCw size={12} /> Reset
+                                </button>
+                                
+                                <div className="flex items-center gap-2 mb-6 text-slate-800 border-b-2 border-slate-100 pb-2">
+                                    <Settings size={18} className="text-gold-600" />
+                                    <h2 className="font-extrabold text-sm uppercase tracking-wide">Key Assumptions</h2>
+                                </div>
+
+                                <div className="space-y-6">
+                                    <InputSlider 
+                                        label="Gold Price (USD/oz)" 
+                                        value={inputs.price} 
+                                        min={1000} 
+                                        max={5500} 
+                                        step={50} 
+                                        onChange={(v) => setInputs({...inputs, price: v})} 
+                                        unit="$" 
+                                        onInfo={() => setActiveAssumptionInfo('price')} 
+                                    />
+                                    <InputSlider label="Target Oz/Yr" value={inputs.targetOz} min={scenario === 'small' ? 100 : 5000} max={scenario === 'large' ? 500000 : (scenario === 'medium' ? 100000 : 10000)} step={scenario === 'large' ? 5000 : 500} onChange={(v) => setInputs({...inputs, targetOz: v})} unit=" oz" onInfo={() => setActiveAssumptionInfo('targetOz')} />
+                                    <InputSlider label="Grade (g/t)" value={inputs.grade} min={0.5} max={15.0} step={0.1} onChange={(v) => setInputs({...inputs, grade: v})} unit="" onInfo={() => setActiveAssumptionInfo('grade')} />
+                                    <InputSlider label="Recovery (%)" value={inputs.recovery} min={30} max={99} step={1} onChange={(v) => setInputs({...inputs, recovery: v})} unit="%" onInfo={() => setActiveAssumptionInfo('recovery')} />
+                                    <InputSlider label="Opex ($/oz)" value={inputs.opex} min={300} max={1500} step={25} onChange={(v) => setInputs({...inputs, opex: v})} unit="$" onInfo={() => setActiveAssumptionInfo('opex')} />
+                                    <InputSlider label="Delay (Mos)" value={inputs.delay} min={0} max={48} step={3} onChange={(v) => setInputs({...inputs, delay: v})} unit="" onInfo={() => setActiveAssumptionInfo('delay')} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* COL 3: OUTPUTS (Right Sidebar) */}
+                        <div className="lg:col-span-4 space-y-4 order-3">
+                            
+                            {/* NPV Hero Card */}
+                            <div className="bg-slate-800 rounded-xl p-5 border-2 border-slate-900 relative overflow-hidden shadow-xl">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-gold-500/20 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+                                <div className="flex justify-between items-start mb-2">
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="text-lg font-extrabold text-white">NPV</h2>
+                                        <button onClick={() => setShowNPVDetail(true)} className="text-gold-400 hover:text-gold-200 transition-colors p-1">
+                                            <HelpCircle size={16} />
+                                        </button>
+                                    </div>
+                                    <div className="text-xs font-bold text-slate-300 font-mono bg-slate-900/60 px-2 py-1 rounded border border-slate-600">
+                                        Base: ${(results.base.npv / 1000000).toFixed(2)}M
+                                    </div>
+                                </div>
+                                <div className="text-4xl font-black text-gold-400 font-mono tracking-tight drop-shadow-sm">
+                                    ${(results.adj.npv / 1000000).toFixed(2)}M
+                                </div>
+                                <p className="text-slate-400 text-xs mt-1">Net Present Value</p>
+                            </div>
+
+                            {/* Stacked KPI Cards */}
+                            <div className="flex flex-col gap-3">
+                                <KPICard label="LOM Revenue" unit="$" p50={results.base.revenue} adjusted={results.adj.revenue} p90={results.ideal.revenue} onExplain={() => setActiveKpiAnalysis('revenue')} />
+                                <KPICard label="IRR" unit="%" p50={results.base.irr} adjusted={results.adj.irr} p90={results.ideal.irr} onExplain={() => setActiveKpiAnalysis('irr')} />
+                                <KPICard label="Payback" unit="yr" p50={results.base.payback} adjusted={results.adj.payback} p90={results.ideal.payback} inverse={true} onExplain={() => setActiveKpiAnalysis('payback')} />
+                                <KPICard label="Cap Efficiency" unit="$" p50={results.base.capEff} adjusted={results.adj.capEff} p90={results.ideal.capEff} inverse={true} onExplain={() => setActiveKpiAnalysis('capEff')} />
+                            </div>
+                            
+                            {/* Strategic Insights Panel - Visible on ALL screens now */}
+                            <div className="bg-white rounded-xl p-5 border-l-4 border-gold-500 shadow-md">
+                                <div className="flex items-start gap-3">
+                                    <div className="p-2 bg-gold-50 rounded-lg text-gold-600 mt-1 flex-shrink-0">
+                                        <Activity size={20} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-extrabold text-slate-900 text-sm uppercase tracking-wide mb-2">Strategic Insight</h3>
+                                        
+                                        <p className="text-sm text-slate-700 leading-relaxed mb-3">
+                                            {scenario === 'small' && (
+                                                <React.Fragment>
+                                                    <strong>Insight:</strong> Small-scale mining is a high-beta play on grade. Without industrial recovery tech, you are losing ~50% of value to waste. <br/>
+                                                    <strong>Recommendation:</strong> Focus entirely on identifying high-grade (>5 g/t) pockets.
+                                                </React.Fragment>
+                                            )}
+                                            {scenario === 'medium' && (
+                                                <React.Fragment>
+                                                    <strong>Insight:</strong> This scale offers the best risk-adjusted return. You capture volume artisanal miners miss without massive sunk cost. <br/>
+                                                    <strong>Recommendation:</strong> Reinvest early cash flow into drilling to extend mine life.
+                                                </React.Fragment>
+                                            )}
+                                            {scenario === 'large' && (
+                                                <React.Fragment>
+                                                    <strong>Insight:</strong> Large-scale value is driven by longevity and volume. The "Risk Window" for payback is long (4-5 years). <br/>
+                                                    <strong>Recommendation:</strong> Do not proceed without a NI 43-101 compliant resource >1 Moz.
+                                                </React.Fragment>
+                                            )}
+                                        </p>
+
+                                        {(inputs.delay > 12 || modifiers.esgRisk) && (
+                                            <div className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded inline-block border border-rose-200">
+                                                ⚠ Critical Alert: Delays >12 months are eroding >15% of NPV.
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </main>
+
+                {/* Footer Section - Improved Legibility */}
+                <footer className="border-t border-slate-200 bg-slate-50 mt-auto">
+                    <div className="max-w-3xl mx-auto px-6 py-8 text-center"> 
+                        <div className="flex flex-col items-center gap-4">
+                            
+                            {/* Copyright */}
+                            <div>
+                                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Guyana Gold Investment Dashboard</h4>
+                                <p className="text-[10px] font-medium text-slate-600 mt-1">
+                                    &copy; {new Date().getFullYear()} Ryan Elcock. All Rights Reserved.
+                                </p>
+                            </div>
+
+                            {/* Compact Disclaimer - Darker Text for Legibility */}
+                            <div className="text-[10px] text-slate-500 leading-snug max-w-xl mx-auto font-medium">
+                                <p>
+                                    <strong>Disclaimer:</strong> This dashboard is for <strong>educational and strategic planning purposes only</strong>. It projects potential outcomes based on historical geological data and user-defined assumptions. 
+                                    These results <strong>do not constitute financial advice</strong> or a guarantee of future performance. Mining investments carry inherent risks including geological uncertainty and market volatility. 
+                                    Please consult qualified financial and legal advisors before making investment decisions.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+
+                {/* --- MODALS (Keep existing structure but ensure padding/width is mobile friendly) --- */}
+
+                <Modal isOpen={activeKpiAnalysis !== null} onClose={() => setActiveKpiAnalysis(null)} title={activeKpiAnalysis ? getKPIAnalysis(activeKpiAnalysis).title : ''}>
+                    {activeKpiAnalysis && (() => {
+                        const content = getKPIAnalysis(activeKpiAnalysis);
+                        return (
+                            <div className="space-y-4 md:space-y-5">
+                                <div className="bg-slate-100 p-3 md:p-4 rounded-lg border-l-4 border-gold-500">
+                                    <strong className="block text-slate-900 text-xs md:text-sm uppercase mb-1">Definition</strong>
+                                    <p className="text-xs md:text-sm text-slate-700">{content.definition}</p>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                    {content.stats.map((stat, i) => (
+                                        <div key={i} className="bg-white border border-slate-200 p-3 rounded-lg flex justify-between md:block md:text-center items-center">
+                                            <div className="text-[10px] text-slate-500 uppercase font-bold">{stat.label}</div>
+                                            <div className="text-sm font-bold text-slate-900">{stat.value}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-slate-900 text-xs md:text-sm uppercase tracking-wide mb-2 flex items-center gap-2">
+                                        <Activity size={16} className="text-emerald-600" /> Analysis
+                                    </h4>
+                                    <p className="text-xs md:text-sm text-slate-700 leading-relaxed bg-white p-3 md:p-4 rounded-lg border border-slate-200 shadow-sm">{content.analysis}</p>
+                                </div>
+                            </div>
+                        );
+                    })()}
+                </Modal>
+
+                <Modal isOpen={showNPVDetail} onClose={() => setShowNPVDetail(false)} title="NPV Analysis">
+                   <div className="space-y-4 md:space-y-6">
+                        <div className={`p-4 md:p-5 rounded-lg border-l-4 shadow-sm ${results.adj.npv > 0 ? 'bg-emerald-50 border-emerald-500' : 'bg-rose-50 border-rose-500'}`}>
+                            <div className="flex justify-between items-start mb-2">
+                                <div>
+                                    <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-wider text-slate-500">Verdict</h3>
+                                    <div className={`text-lg md:text-2xl font-extrabold ${results.adj.npv > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                        {results.adj.npv > 0 ? "VIABLE" : "NO-GO"}
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <span className="text-[10px] md:text-xs font-bold text-slate-500 uppercase">ROI</span>
+                                    <div className="text-base md:text-lg font-mono font-bold text-slate-700">
+                                        {results.adj.effectiveCapex > 0 ? ((results.adj.npv / results.adj.effectiveCapex) * 100).toFixed(0) : 0}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {/* ... Waterfall ... */}
+                        <div>
+                            <h4 className="font-bold text-slate-900 text-xs md:text-sm uppercase tracking-wide mb-3 border-b border-slate-200 pb-1">Cash Flow Waterfall</h4>
+                             <div className="space-y-2 text-xs md:text-sm">
+                                <div className="flex justify-between items-center p-2 md:p-3 bg-rose-50 rounded border border-rose-100 text-rose-900">
+                                    <span className="font-semibold">Initial Outflow</span>
+                                    <span className="font-mono font-bold">-${(results.adj.effectiveCapex / 1000000).toFixed(2)}M</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2 md:p-3 bg-emerald-50 rounded border border-emerald-100 text-emerald-900">
+                                    <span className="font-semibold">Total Revenue</span>
+                                    <span className="font-mono font-bold">+${(results.adj.revenue / 1000000).toFixed(2)}M</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2 md:p-3 bg-slate-50 rounded border border-slate-200 text-slate-600">
+                                    <span>Opex & Taxes</span>
+                                    <span className="font-mono">-${((results.adj.revenue - (results.adj.netCashFlow * SCENARIOS[scenario].mine_life)) / 1000000).toFixed(2)}M</span>
+                                </div>
+                                <div className="flex justify-between items-center p-2 md:p-3 bg-slate-800 rounded-lg text-gold-400 mt-2 shadow-md">
+                                    <span className="font-bold uppercase tracking-wider">NPV</span>
+                                    <span className="font-mono font-extrabold text-base md:text-xl">${(results.adj.npv / 1000000).toFixed(2)}M</span>
+                                </div>
+                            </div>
+                        </div>
+                   </div>
+                </Modal>
+
+                <Modal isOpen={activeModifierInfo !== null} onClose={() => setActiveModifierInfo(null)} title={activeModifierInfo ? MODIFIER_DESCRIPTIONS[activeModifierInfo].title : ""}>
+                     {activeModifierInfo && (
+                        <>
+                            <p className="text-slate-800 font-medium mb-4 text-xs md:text-sm">{MODIFIER_DESCRIPTIONS[activeModifierInfo].desc}</p>
+                            <div className="bg-gold-50 border border-gold-200 p-3 md:p-4 rounded-lg">
+                                <strong className="block text-gold-800 text-xs uppercase tracking-wide mb-1">Impact</strong>
+                                <p className="text-gold-900 text-xs md:text-sm font-bold">{MODIFIER_DESCRIPTIONS[activeModifierInfo].impact}</p>
+                            </div>
+                        </>
+                    )}
+                </Modal>
+
+                <Modal isOpen={activeAssumptionInfo !== null} onClose={() => setActiveAssumptionInfo(null)} title={activeAssumptionInfo ? ASSUMPTION_DESCRIPTIONS[activeAssumptionInfo].title : ""}>
+                     {activeAssumptionInfo && (
+                        <>
+                            <p className="text-slate-800 font-medium mb-4 text-xs md:text-sm">{ASSUMPTION_DESCRIPTIONS[activeAssumptionInfo].desc}</p>
+                            <div className="bg-slate-100 border border-slate-200 p-3 md:p-4 rounded-lg">
+                                <strong className="block text-slate-600 text-xs uppercase tracking-wide mb-1">Baseline Context</strong>
+                                <p className="text-slate-700 text-xs md:text-sm font-medium">{ASSUMPTION_DESCRIPTIONS[activeAssumptionInfo].baseline}</p>
+                            </div>
+                        </>
+                    )}
+                </Modal>
+
+                <Modal isOpen={showExecutiveSummary} onClose={() => setShowExecutiveSummary(false)} title="Executive Summary">
+                    <div className="space-y-4 md:space-y-6">
+                        <div className="bg-slate-50 border-l-4 border-gold-500 p-3 md:p-4 rounded-r-lg">
+                            <h3 className="text-base md:text-lg font-bold text-slate-900 mb-2">Strategic Verdict: Medium-Scale</h3>
+                            <p className="text-slate-700 font-medium text-xs md:text-sm">
+                                Based on analysis, the <strong>Medium-Scale ($25M Capex)</strong> scenario represents the optimal sweet spot, bridging the efficiency gap of artisanal mining while mitigating high industrial capital risk.
+                            </p>
+                        </div>
+                        <div>
+                            <h4 className="font-bold text-slate-900 text-xs md:text-sm uppercase tracking-wide mb-3 border-b border-slate-200 pb-1">Scenario Analysis (Tap to Expand)</h4>
+                            <div className="space-y-3">
+                                {/* Small Scale Accordion */}
+                                <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden transition-all">
+                                    <div 
+                                        onClick={() => setExpandedScenario(expandedScenario === 'small' ? null : 'small')}
+                                        className="p-3 md:p-4 cursor-pointer flex justify-between items-center hover:bg-slate-50"
+                                    >
+                                        <div className="flex-1">
+                                            <div className="flex justify-between items-center mb-1">
+                                                <h5 className="font-bold text-slate-800 text-xs md:text-sm flex items-center gap-2">
+                                                    1. Small-Scale ($50K)
+                                                </h5>
+                                                <span className="px-2 py-1 rounded text-[10px] font-bold bg-rose-100 text-rose-700">HIGH RISK</span>
+                                            </div>
+                                            <p className="text-[10px] md:text-xs text-slate-600">Success requires ultra-high grade (>10g/t). 50% recovery cap.</p>
+                                        </div>
+                                        <div className="ml-3 text-slate-400">
+                                            {expandedScenario === 'small' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                                        </div>
+                                    </div>
+                                    
+                                    {expandedScenario === 'small' && (
+                                        <div className="p-3 md:p-4 bg-slate-50 border-t border-slate-100 text-xs md:text-sm space-y-4 animate-in slide-in-from-top-2 duration-200">
+                                            <div className="text-slate-700 italic">{SCENARIO_DETAILS.small.overview}</div>
+                                            <div className="grid grid-cols-1 gap-3">
+                                                <div>
+                                                    <strong className="text-blue-700 block text-[10px] uppercase mb-1">Operations</strong>
+                                                    <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                                                        {SCENARIO_DETAILS.small.operational.map((item, i) => <li key={i}>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <strong className="text-rose-700 block text-[10px] uppercase mb-1">Risks</strong>
+                                                    <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                                                        {SCENARIO_DETAILS.small.risks.map((item, i) => <li key={i}>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div className="bg-slate-200 p-2 rounded text-center font-bold text-slate-800 text-xs">
+                                                Verdict: {SCENARIO_DETAILS.small.verdict}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                {/* Medium Scale Accordion */}
+                                <div className="bg-white border-2 border-gold-400 rounded-lg shadow-md overflow-hidden transition-all relative">
+                                    <div className="absolute top-0 right-0 bg-gold-400 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl shadow-sm z-10 pointer-events-none">RECOMMENDED</div>
+                                    <div 
+                                        onClick={() => setExpandedScenario(expandedScenario === 'medium' ? null : 'medium')}
+                                        className="p-3 md:p-4 cursor-pointer flex justify-between items-center hover:bg-gold-50/50 pt-5" // Added top padding for badge
+                                    >
+                                        <div className="flex-1">
+                                            <div className="flex justify-between items-center mb-1 pr-16">
+                                                <h5 className="font-bold text-slate-900 text-xs md:text-sm flex items-center gap-2">
+                                                    2. Medium-Scale ($25M)
+                                                </h5>
+                                                <span className="px-2 py-1 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">OPTIMAL</span>
+                                            </div>
+                                            <p className="text-[10px] md:text-xs text-slate-600">Efficiency arbitrage (90% Rec). Scalable cash flow.</p>
+                                        </div>
+                                        <div className="ml-3 text-gold-600">
+                                            {expandedScenario === 'medium' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                                        </div>
+                                    </div>
+
+                                    {expandedScenario === 'medium' && (
+                                        <div className="p-3 md:p-4 bg-gold-50/30 border-t border-gold-100 text-xs md:text-sm space-y-4 animate-in slide-in-from-top-2 duration-200">
+                                            <div className="text-slate-700 italic">{SCENARIO_DETAILS.medium.overview}</div>
+                                            <div className="grid grid-cols-1 gap-3">
+                                                <div>
+                                                    <strong className="text-blue-700 block text-[10px] uppercase mb-1">Operations</strong>
+                                                    <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                                                        {SCENARIO_DETAILS.medium.operational.map((item, i) => <li key={i}>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <strong className="text-emerald-700 block text-[10px] uppercase mb-1">Financials</strong>
+                                                    <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                                                        {SCENARIO_DETAILS.medium.financial.map((item, i) => <li key={i}>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div className="bg-gold-100 p-2 rounded text-center font-bold text-gold-900 text-xs border border-gold-200">
+                                                Verdict: {SCENARIO_DETAILS.medium.verdict}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                {/* Large Scale Accordion */}
+                                <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden transition-all">
+                                    <div 
+                                        onClick={() => setExpandedScenario(expandedScenario === 'large' ? null : 'large')}
+                                        className="p-3 md:p-4 cursor-pointer flex justify-between items-center hover:bg-slate-50"
+                                    >
+                                        <div className="flex-1">
+                                            <div className="flex justify-between items-center mb-1">
+                                                <h5 className="font-bold text-slate-800 text-xs md:text-sm flex items-center gap-2">
+                                                    3. Large-Scale ($150M)
+                                                </h5>
+                                                <span className="px-2 py-1 rounded text-[10px] font-bold bg-amber-100 text-amber-700">CAPITAL RISK</span>
+                                            </div>
+                                            <p className="text-[10px] md:text-xs text-slate-600">Requires >1Moz resource. Sunk cost risk is high.</p>
+                                        </div>
+                                        <div className="ml-3 text-slate-400">
+                                            {expandedScenario === 'large' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                                        </div>
+                                    </div>
+
+                                    {expandedScenario === 'large' && (
+                                        <div className="p-3 md:p-4 bg-slate-50 border-t border-slate-100 text-xs md:text-sm space-y-4 animate-in slide-in-from-top-2 duration-200">
+                                            <div className="text-slate-700 italic">{SCENARIO_DETAILS.large.overview}</div>
+                                            <div className="grid grid-cols-1 gap-3">
+                                                 <div>
+                                                    <strong className="text-blue-700 block text-[10px] uppercase mb-1">Operations</strong>
+                                                    <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                                                        {SCENARIO_DETAILS.large.operational.map((item, i) => <li key={i}>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <strong className="text-amber-700 block text-[10px] uppercase mb-1">Risks</strong>
+                                                    <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                                                        {SCENARIO_DETAILS.large.risks.map((item, i) => <li key={i}>{item}</li>)}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div className="bg-amber-50 p-2 rounded text-center font-bold text-amber-900 text-xs border border-amber-100">
+                                                Verdict: {SCENARIO_DETAILS.large.verdict}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="mt-4 md:mt-6 flex justify-end">
+                        <button onClick={() => setShowExecutiveSummary(false)} className="bg-gold-500 hover:bg-gold-600 text-white font-extrabold py-2 px-6 md:py-3 md:px-8 rounded-lg transition-colors shadow-lg shadow-gold-200/50 text-sm md:text-lg w-full md:w-auto">Explore Simulator</button>
+                    </div>
+                </Modal>
+
+            </div>
+        );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+</script>
+</body>
+</html>
